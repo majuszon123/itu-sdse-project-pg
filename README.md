@@ -1,6 +1,4 @@
-# ITU BDS MLOPS'26 - Project (V2)
-
-# Vial Classifier — MLOps Project (ITU BDS MLOps '26)
+# ITU BDS MLOPS'26 - Project
 
 This project turns two Jupyter notebooks into an automated, tested and versioned ML pipeline. The goal was not to improve the model, but to restructure the notebooks into a proper project:
 
@@ -11,7 +9,6 @@ This project turns two Jupyter notebooks into an automated, tested and versioned
 - a Docker image that serves the model over HTTP
 
 The original notebooks are kept unchanged in [`notebooks/`](notebooks/) as the reference ("ground truth") for the refactor.
-
 
 
 ---
