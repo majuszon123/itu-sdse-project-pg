@@ -1,5 +1,7 @@
 # ITU BDS MLOPS'26 - Project
 
+by Ashanti Martins, Julia Otto, Maja Kalina Ośka, Bruno Alessandro Damian Modica Figueira
+
 This project turns two Jupyter notebooks into an automated, tested and versioned ML pipeline. The goal was not to improve the model, but to restructure the notebooks into a proper project:
 
 - Python modules in a [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/) layout
@@ -20,7 +22,8 @@ The original notebooks are kept unchanged in [`notebooks/`](notebooks/) as the r
 - Go 1.27.0
 - Dagger v0.21.9
 
-All Python dependencies are declared in `pyproject.toml` and pinned to the versions given by the course staff. `uv.lock` records the exact versions, and every environment (local, Dagger, Docker) installs from it. 
+All Python dependencies are declared in `pyproject.toml`and pinned to the versions given by the course staff. `uv.lock` records the exact versions, and every environment (local, Dagger, Docker) installs from it.
+
 ---
 
 ---
@@ -70,16 +73,16 @@ The model is running in Azure
 
 https://mlops-itu-jtk.orangestone-e685228a.norwayeast.azurecontainerapps.io
 
-Use an endpoint based on what you need: 
+Use a 'get' endpoint based on what you need: 
 
 ex: https://mlops-itu-jtk.orangestone-e685228a.norwayeast.azurecontainerapps.io/health
 
 | Endpoint | What it does |
 |---|---|
 | `GET /health` | `{"status": "ok"}` once the model is loaded |
-| `POST /invocations` | prediction for a raw image |
 | `GET /version` | the model version and training time (from `version.json`) |
 | `GET /drift` | drift check over requests from the last N days (`?days=7`) |
+| `POST /invocations` | prediction for a raw image |
 
 ---
 ---
@@ -110,8 +113,9 @@ The third stage, dagger run go run . publish, builds the serving image and pushe
 
 The project has two kinds of tests, and both run automatically in ci.yml on every pull request:
 
-Python unit tests (tests/): one file per module. They use tiny fake images and do not download data or train the full model, so they run in seconds. Run them with dagger run go run . test.
-Go unit tests (dagger/pipeline_test.go): a table-driven test for parseStage, which checks that the pipeline accepts test, train and publish and rejects a missing or unknown stage. Run them with go test -v from dagger/.
+- Python unit tests (tests/): one file per module. They use tiny fake images and do not download data or train the full model, so they run in seconds. Run them with dagger run go run . test.
+
+- Go unit tests (dagger/pipeline_test.go): a table-driven test for parseStage, which checks that the pipeline accepts test, train and publish and rejects a missing or unknown stage. Run them with go test -v from dagger folder.
 
 
 ---
@@ -133,8 +137,8 @@ GitHub Actions only triggers the pipeline and passes secrets in. All the actual 
 
 
 ## Known limitations
-Empty registry in CI: each GitHub runner starts with an empty MLflow registry, so every CI training run is promoted to Production. Locally, the registry persists in .dagger-mlflow-state/.
-Drift log is reset on redeploy: the inference log lives inside the container, so /drift only sees requests made since the last deployment.   
+- Empty registry in CI: each GitHub runner starts with an empty MLflow registry, so every CI training run is promoted to Production. Locally, the registry persists in .dagger-mlflow-state/.
+- Drift log is reset on redeploy: the inference log lives inside the container, so /drift only sees requests made since the last deployment.   
 
 --- 
 
