@@ -70,3 +70,28 @@ jobs:
           verb: run
           args: go run . publish
           version: "0.21.11"
+
+      # stage 4: log in to azure with credentials
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # stage 5: point the app to the new image published 
+      - name: Deploy to Azure Container Apps
+        run: |
+          az extension add --name containerapp --upgrade
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          az containerapp update \
+            --name mlops-itu-jtk \
+            --resource-group mlops-itu-rg \
+            --image ghcr.io/$OWNER/model-serve:${{ github.sha }}
+
+      # stage 6: wait until the image is healthy and save its version
+      - name: Check the deployed app
+        # Stores the app's latest public adress in fqdn and saves as plain text
+        run: |
+          FQDN=$(az containerapp show --name mlops-itu-jtk --resource-group mlops-itu-rg \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          curl --fail --retry 12 --retry-delay 10 --retry-connrefused "https://$FQDN/health"
+          curl --fail "https://$FQDN/version"
