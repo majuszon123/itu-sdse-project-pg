@@ -1,80 +1,81 @@
 # ITU BDS MLOPS'26 - Project (V2)
 
-## Task
+# Vial Classifier — MLOps Project (ITU BDS MLOps '26)
 
-Based on the input provided (see below), fork the repository and restructure the code to adhere to the concepts and ideas you have seen throughout the course. The diagram below provides a detailed overview of the structure that the solution is expected to follow.
+This project turns two Jupyter notebooks into an automated, tested and versioned ML pipeline. The model is a small CNN that classifies images of pharmaceutical vials as **clean (0)** or **defective (1)**.
 
-![Project architecture](./docs/project-architecture.png)
+The goal was not to improve the model, but to restructure the notebooks into a proper project:
 
-For the exam submission, we expect you to submit a pdf containing:
-- the list of members of the group
-- the link to the github.com public repository hosting your solution
-  - following the above, there is *no need* to invite the teaching staff as collaborators
+- Python modules in a [Cookiecutter Data Science](https://cookiecutter-data-science.drivendata.org/) layout
+- unit tests for every module
+- a **Dagger pipeline written in Go** that runs every stage in containers
+- **GitHub Actions** workflows that run the Dagger pipeline on every PR and every push to `main`
+- a Docker image that serves the model over HTTP
 
-The repository linked in the submission should contain:
+The original notebooks are kept unchanged in [`notebooks/`](notebooks/) as the reference ("ground truth") for the refactor.
 
-- A README.md file that describes the project
-- GitHub automation workflow
-- Dagger workflow (in Go)
-- All history
 
-## Inputs
 
-You are given the following material:
-- Python monoliths (see `notebooks` folder)
-- Raw input data (pulled from the object store by the training notebook)
-- Group login to https://sdse-event-engine-r5ih8.ondigitalocean.app/ for monitoring deployed model
-- DigitalOcean App Platform spec for the deployment (see `infra/digitalocean/app.yaml`)
+---
 
-## Outputs
+## Requirements
 
-- Your GitHub repository (including all history)
-  - A README.md file that describes the project
-  - GitHub automation workflow
-  - Dagger workflow (in Go)
-- Model artifacts produced by GitHub workflow
-- Hosted endpoint in DigitalOcean
-  - /health that returns {"status": "ok"}
-  - /invocations that take binary image payload
-  - /drift that returns model/data drift information
+- Python 3.13 and uv
+- Docker Desktop, running (Dagger needs it)
+- Go 1.27.0
+- Dagger v0.21.9
 
-> **NOTE:**
-> The Dagger workflow can be run locally or inside the GitHub workflow—both are viable options during development.
->
-> The Dagger workflow can run locally and can also be made to produce outputs locally during development. But when wrapping the Dagger workflow in a GitHub workflow, the output is instead stored inside the GitHub runner (i.e. a virtual machine).
->
-> Use the publicly available [`actions/upload-artifact`](https://github.com/actions/upload-artifact) to store the model artifact in the GitHub worklow pipeline.
->
-> This model artifact can then be picked up by the [action provided](https://github.com/lasselundstenjensen/itu-sdse-project-model-validator), which will run some inference tests to ensure that the correct model was trained.
+All Python dependencies are declared in `pyproject.toml` and pinned to the versions given by the course staff. `uv.lock` records the exact versions, and every environment (local, Dagger, Docker) installs from it. 
 
-## How will we assess
+---
 
-Below, we provide information on how we will assess the submission clustered around several aspects. The groups are expected to be of size 4, and you're expected to use pull requests and tests.
+## How to run it
+The trained model is not in the repository. models/model/ and artifacts/ are gitignored, so after cloning you have to train the model yourself with the steps below:
 
-### Versioning
+All commands have to run from the dagger/ folder:
 
-- Use of Git (semantic commit messages, branches, branch longevity, commit frequency/size)
-- Management of data and artifacts
-- Use of pull requests
+```bash
+cd dagger
+dagger run go run . test     # Python unit tests in a container
+dagger run go run . train    # fetch data, train, register, promote, export
+```
 
-### Programming
+`train` writes the model artifact back to your machine:
 
-- Decomposition of Python notebook
-- Adherance to standard data science MLOps project structure
-- Presence of tests
+- `models/model/`: the MLflow pyfunc model (`MLmodel`, `python_model.pkl`, `version.json`, …).
+- `artifacts/`:  metrics and training metadata:
 
-### Workflow automation
+The first run is slow (it installs PyTorch and downloads ~730 MB of images); Dagger caches the steps afterwards.
 
-- Presence of a workflow that trains the model
-- Presence of a workflow that tests the model
-- Structure of Dagger workflow
-- Orchestration of Dagger workflow through GitHub workflow
+The third stage, dagger run go run . publish, builds the serving image and pushes it to GitHub Container Registry. It runs in GitHub Actions (see CI/CD), because it needs GITHUB_TOKEN, GITHUB_REPOSITORY_OWNER and IMAGE_TAG,.
 
-### Documentation (README.md)
+## Tests
 
-- Description of project structure
-- How to run the code and generate the model artifact
+The project has two kinds of tests, and both run automatically in ci.yml on every pull request:
 
-## Questions
+Python unit tests (tests/): one file per module. They use tiny fake images and do not download data or train the full model, so they run in seconds. Run them with dagger run go run . test.
+Go unit tests (dagger/pipeline_test.go): a table-driven test for parseStage, which checks that the pipeline accepts test, train and publish and rejects a missing or unknown stage. Run them with go test -v from dagger/.
 
-If you have any questions about the information shared here, please feel free to post them on Learnit. Answers to private emails on this topic will also be shared on Learnit, along with the original email content, so that everyone has access to the same information.
+
+---
+
+## Data 
+
+The two metadata CSVs are versioned with DVC (`data/**/*.dvc`). The DVC cache is committed in `.dvc/cache`. The images themselves are downloaded from S3 bucket and are gitignored.
+
+---
+
+## CI/CD
+
+| Workflow | Runs on | What it does |
+|---|---|---|
+| `ci.yml` | every PR to `main`, pushes to `main`, manual | Go unit tests, then `dagger run go run . test` (Python tests in a container) |
+| `dagger.yml` | pushes to `main`, manual | `dagger run go run . train`, then `dagger run go run . publish`  |
+
+GitHub Actions only triggers the pipeline and passes secrets in. All the actual work happens in the Dagger stages, so a stage behaves the same locally and in CI.
+
+---
+
+
+---
+
