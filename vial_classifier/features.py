@@ -182,9 +182,9 @@ def create_dataloaders(train_dataset, val_dataset, test_dataset, batch_size=conf
     test_data = GlassVialDataset(list(test_paths), list(test_labels), val_transforms)
 
 
-    train_loader = DataLoader(train_data, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=True)
-    val_loader = DataLoader(val_data, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=True)
-    test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=True)
+    train_loader = DataLoader(train_data, batch_size=batch_size, shuffle=True, num_workers=2, pin_memory=True)
+    val_loader = DataLoader(val_data, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
+    test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=False, num_workers=2, pin_memory=True)
 
     print(f"  Train: {len(train_loader)} batches")
     print(f"  Val: {len(val_loader)} batches")
