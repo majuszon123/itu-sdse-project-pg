@@ -109,6 +109,11 @@ func Train(ctx context.Context, client *dagger.Client) error {
 		return err
 	}
 
+	_, err = trained.Directory("models/validator").Export(ctx, "../models/validator")
+	if err != nil {
+		return err
+	}
+
 	_, err = trained.Directory("artifacts").Export(ctx, "../artifacts")
 	if err != nil {
 		return err
