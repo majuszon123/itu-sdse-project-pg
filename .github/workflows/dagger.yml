@@ -48,16 +48,16 @@ jobs:
           version: "0.21.11"
 
       #stage 2: upload mode artifact and validate the model
-      # - name: Upload model artifact
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: model            
-      #     path: models/model
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: model            
+          path: models/model
 
-      # - name: Validate model
-      #   uses: lasselundstenjensen/itu-sdse-project-model-validator@main
+      - name: Validate model
+        uses: lasselundstenjensen/itu-sdse-project-model-validator@main
 
-      # stage 3: build the serving image from those files and push it to GHCR
+      # stage 3: build the serving image from those filses and push it to GHCR
       # GITHUB_REPOSITORY_OWNER is set by GitHub automatically
       - name: Dagger publish
         uses: dagger/dagger-for-github@v8.4.1
