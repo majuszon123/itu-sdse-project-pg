@@ -62,6 +62,8 @@ INFERENCE_LOG_PATH = ARTIFACT_DIR + "/inference_log.json"
 #export.py
 EXPORT_DIR = MODELS_DIR / "model"       
 MODEL_ARTIFACT_PATH = "model_pyfunc"   
+# Single self-contained cloudpickle file for the course model validator (GitHub Action)
+VALIDATOR_MODEL_PATH = MODELS_DIR / "validator" / "model.pkl"
 
 # Drift.py
 DRIFT_DEFAULT_DAYS = 7

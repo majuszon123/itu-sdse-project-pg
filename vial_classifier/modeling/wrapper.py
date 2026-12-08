@@ -19,7 +19,14 @@ from PIL import Image
 import torch
 from torchvision import transforms
 
-from vial_classifier import config
+
+from vial_classifier.config import (
+    IMAGE_SIZE,
+    INFERENCE_LOG_PATH,
+    THRESHOLD,
+    TRANSFORM_MEAN,
+    TRANSFORM_STD,
+)
 from vial_classifier.modeling.model import SimpleCNN
 
 
@@ -30,8 +37,8 @@ class SimpleLoggingWrapper(mlflow.pyfunc.PythonModel):
         self,
         model=None,
         model_path=None,
-        log_path=Path(config.INFERENCE_LOG_PATH),
-        threshold=config.THRESHOLD,
+        log_path=Path(INFERENCE_LOG_PATH),
+        threshold=THRESHOLD,
     ):
         self.model = model
         self.model_path = model_path
@@ -41,9 +48,9 @@ class SimpleLoggingWrapper(mlflow.pyfunc.PythonModel):
         # Transform for preprocessing images (same as training, no augmentation)
         self.transform = transforms.Compose(
             [
-                transforms.Resize(config.IMAGE_SIZE),
+                transforms.Resize(IMAGE_SIZE),
                 transforms.ToTensor(),
-                transforms.Normalize(mean=config.TRANSFORM_MEAN, std=config.TRANSFORM_STD),
+                transforms.Normalize(mean=TRANSFORM_MEAN, std=TRANSFORM_STD),
             ]
         )
 

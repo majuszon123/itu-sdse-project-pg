@@ -11,9 +11,11 @@ import json
 from pathlib import Path
 import sys
 
+import cloudpickle
 import mlflow
 import torch
 
+import vial_classifier
 from vial_classifier import config
 from vial_classifier.dataset import load_image_dataset, pull_data_from_dvc
 from vial_classifier.features import build_features
@@ -123,7 +125,27 @@ def export():
     """Promote the best model if it beats Production, then export it to models/model."""
     setup_mlflow_tracking(config.EXPERIMENT_NAME)
     select_and_promote_best_model()
-    export_model()
+    export_dir = export_model()
+    export_validator_model(export_dir)
+
+
+def export_validator_model(export_dir=config.EXPORT_DIR, path=config.VALIDATOR_MODEL_PATH):
+    """Save the exported model's wrapper as one self-contained cloudpickle file for the model validator.
+
+    MLflow's python_model.pkl only references vial_classifier by import path, and the validator
+    has no vial_classifier installed, so the code is pickled by value here.
+    """
+    wrapper = mlflow.pyfunc.load_model(str(export_dir)).unwrap_python_model()
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cloudpickle.register_pickle_by_value(vial_classifier)
+    try:
+        with open(path, "wb") as f:
+            cloudpickle.dump(wrapper, f)
+    finally:
+        cloudpickle.unregister_pickle_by_value(vial_classifier)
+    print(f"Validator model saved to {path}")
+    return path
 
 
 if __name__ == "__main__":
